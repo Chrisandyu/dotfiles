@@ -155,8 +155,46 @@ hl.bind("SUPER + M", hl.dsp.exec_cmd('hyprctl setcursor "Adwaita" 20'), {
     description = "[System] Fix mouse",
 })
 
+hl.bind("SUPER + SHIFT + Q", hl.dsp.window.kill(), {
+    description = "[Window Management] Force kill window",
+})
+
+hl.bind("SUPER + E", hl.dsp.exec_cmd("kitty --class yazi-float -o confirm_os_window_close=0 -e yazi"), {
+    description = "[Launcher] Yazi file manager",
+})
+
+hl.bind("SUPER + V", hl.dsp.exec_cmd("~/.local/bin/clipboard"), {
+    description = "[Launcher] Clipboard history",
+})
+
+hl.bind("SUPER + SHIFT + K", hl.dsp.exec_cmd("qalculate-gtk"), {
+    description = "[Launcher] Calculator",
+})
+
+-- ============================================
+-- WINDOW RULES
+-- ============================================
+-- size is width then height, as a share of the screen or in pixels ("900 600")
+
+hl.window_rule({
+    name = "yazi_float",
+    match = { class = "^(yazi-float)$" },
+    float = true,
+    size = "(monitor_w*0.43) (monitor_h*0.62)",
+    center = true,
+})
+
+hl.window_rule({
+    name = "qalculate_float",
+    match = { class = "^(qalculate-gtk)$" },
+    float = true,
+    size = "(monitor_w*0.35) (monitor_h*0.5)",
+    center = true,
+})
+
 --mirror
 hl.monitor({ output = "desc:Samsung Electric Company LF24T450F HCPXB00872", mode = "1920x1080@75", mirror = "eDP-1" })
+hl.monitor({ output = "desc:LG Electronics LG Ultra HD 0x0000382E", mode = "1920x1080@60", mirror = "eDP-1" })
 
 --stupid way to get rid fo 6-10???!!!
 
@@ -173,6 +211,7 @@ hl.bind("SUPER + SHIFT + 7", noop, { description = "[Disabled] Move to workspace
 hl.bind("SUPER + SHIFT + 8", noop, { description = "[Disabled] Move to workspace 8" })
 hl.bind("SUPER + SHIFT + 9", noop, { description = "[Disabled] Move to workspace 9" })
 hl.bind("SUPER + SHIFT + 0", noop, { description = "[Disabled] Move to workspace 10" })
+hl.bind("SUPER + SHIFT + E", noop, { description = "[Disabled] HyDE file finder" })
 
 -- ============================================
 -- STARTUP APPLICATIONS

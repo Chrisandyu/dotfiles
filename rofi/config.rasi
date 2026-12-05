@@ -1,0 +1,90 @@
+configuration {
+    modes: "window,run,ssh,drun";
+    show-icons: false;
+    drun-match-fields: "name";
+    display-drun: "Apps:";
+}
+
+/* Import the Wallbash file */
+@import "~/.cache/hyde/wallbash/wallbash.rasi"
+
+* {
+    font: "JetBrainsMono Nerd Font 12";
+    
+    background-color:   transparent;
+    
+    /* Using Group 1 for dark background and Group 1 Text for light text */
+    main-bg:            @wallbash-pry1; 
+    main-fg:            @wallbash-txt1;
+    
+    /* Selection colors */
+    select-bg:          @wallbash-1xa7;
+    select-fg:          @wallbash-pry1;
+
+    /* Entry text color - made lighter (using a light accent) */
+    input-text:         @wallbash-1xa9;
+
+    text-color:         @main-fg;
+}
+
+window {
+    location:       center;
+    width:          480;
+    border-radius:  24px;
+    border:         2px;
+    border-color:   @select-bg;
+    background-color: @main-bg;
+}
+
+/* REMOVED: message and textbox sections to hide "type to filter" */
+
+element {
+    padding:        8px 16px;
+    spacing:        8px;
+    border-radius:  16px;
+    /* FIX: Force the card background to be transparent so it doesn't stay white */
+    background-color: transparent;
+}
+
+/* Ensure unselected cards use the main foreground color */
+element normal normal, element alternate normal {
+    background-color: transparent;
+    text-color:       @main-fg;
+}
+
+element selected normal, element selected active {
+    background-color:   @select-bg;
+    text-color:         @select-fg;
+}
+
+element-icon {
+    enabled: false;
+}
+
+element-text {
+    text-color:       inherit;
+    vertical-align:   0.5;
+}
+
+inputbar {
+    background-color:   @wallbash-1xa1; 
+    border-radius:      16px;
+    padding:            8px 16px;
+    children:           [ prompt, entry ];
+    spacing:            5px;
+}
+
+prompt {
+    text-color: @select-bg;
+}
+
+entry {
+    text-color:        @input-text; /* Lighter text color for typing */
+    placeholder:       "";          /* Removes the placeholder text */
+}
+
+//@theme "/home/chris/.local/share/rofi/themes/style_10.rasi"
+
+//@theme "/home/chris/.local/share/rofi/themes/style_10.rasi"
+
+@theme "/home/chris/.local/share/rofi/themes/style_10.rasi"

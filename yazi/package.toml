@@ -1,0 +1,7 @@
+[plugin]
+deps = []
+
+[[flavor.deps]]
+use = "melindachang/kanagawa-paper"
+rev = "bcd0298"
+hash = "3ef6aa5f92e3c029760c292dc3b80783"

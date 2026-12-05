@@ -1,0 +1,17 @@
+[mgr]
+# widths of the parent, current and preview columns, as parts of the window
+ratio = [2, 3, 4]
+
+[opener]
+run = [
+  { run = 'bash %s1; c=$?; echo; read -n 1 -s -r -p "finished (exit $c), press any key"', block = true, desc = "Run in terminal", for = "unix" },
+]
+edit = [
+  { run = '${EDITOR:-nano} %s', block = true, desc = "Edit", for = "unix" },
+]
+
+[open]
+# Enter runs .sh files, O lets you pick "Edit" instead
+prepend_rules = [
+  { url = "*.sh", use = ["run", "edit"] },
+]

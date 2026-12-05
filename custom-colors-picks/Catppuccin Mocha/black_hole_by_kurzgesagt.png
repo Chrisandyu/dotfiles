@@ -1,0 +1,4 @@
+waybar main-bg #8D49A8
+waybar main-fg #E69EE8
+waybar wb-act-fg #300A21
+waybar wb-act-bg #FEFEFE

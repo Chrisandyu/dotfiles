@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Yazi
+Comment=Terminal file manager in a floating kitty window
+Exec=kitty --class yazi-float -o confirm_os_window_close=0 -e yazi %f
+Icon=yazi
+Type=Application
+MimeType=inode/directory;
+NoDisplay=true

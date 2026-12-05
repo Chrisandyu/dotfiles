@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rofi menu to swap wallbash colours on waybar and kitty for my own
+# rofi menu to swap wallbash colours on waybar and kitty for my own, mako follows the bar
 # each wallpaper gets its own picks in ~/.config/custom-colors/<theme>/<wallpaper>, wallbash never touches them
 # "custom-colors --apply" skips the menu, wallbash runs it on every theme/wallpaper/mode switch
 set -euo pipefail
@@ -20,6 +20,7 @@ fi
 state="$HOME/.config/custom-colors/$theme/$wallpaper"
 waybar_css="$HOME/.config/waybar/custom-colors.css"
 kitty_conf="$HOME/.config/kitty/custom-colors.conf"
+mako_conf="$HOME/.config/mako/config"
 style='element-icon { enabled: false; size: 0em; } window { padding: 0px; } element { padding: 8px 16px; } element-text { padding: 0px; } listview { lines: 8; }'
 
 # menu name, then which app and colour name it changes
@@ -63,6 +64,28 @@ apply() {
         echo "# made by ~/.local/bin/custom-colors, edits get overwritten"
         awk '$1 == "kitty" { print $2 " " $3 }' "$state"
     } > "$kitty_conf"
+
+    # mako copies the bar's final colours (my pick if set, else wallbash)
+    # background is 95% opaque (F2), text is solid, border is the text at 27%
+    read -r bg fg border < <(awk '
+        $1 == "@define-color" && match($3, /[0-9.]+,[0-9.]+,[0-9.]+,[0-9.]+/) {
+            split(substr($3, RSTART, RLENGTH), c, ",")
+            col[$2] = sprintf("%02X%02X%02X", c[1], c[2], c[3])
+        }
+        END {
+            if (!("main-bg" in col) || !("main-fg" in col)) {
+                print "custom-colors: main-bg/main-fg missing from waybar css" > "/dev/stderr"
+                exit 1
+            }
+            print "#" col["main-bg"] "F2", "#" col["main-fg"] "FF", "#" col["main-fg"] "44"
+        }
+    ' "$HOME/.config/waybar/theme.css" "$waybar_css")
+    sed -i \
+        -e "s/^background-color=.*/background-color=$bg/" \
+        -e "s/^text-color=.*/text-color=$fg/" \
+        -e "0,/^border-color=.*/s//border-color=$border/" \
+        "$mako_conf"
+    makoctl reload || true # fine if mako isn't running
 
     pkill -USR2 -x waybar || true # fine if waybar isn't running
     pkill -USR1 -x kitty || true # same for kitty

@@ -1,0 +1,20 @@
+# Basic Minimalist Config
+font=sans 10
+background-color=#B7ACC2F2
+text-color=#523A6BFF
+border-color=#523A6B44
+border-size=2
+border-radius=16
+padding=10
+
+width=350
+margin=10
+anchor=top-right
+
+default-timeout=5000
+group-by=app-name
+
+max-icon-size=32
+
+[urgency=high]
+border-color=#f38ba8

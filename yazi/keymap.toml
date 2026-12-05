@@ -1,0 +1,5 @@
+[mgr]
+prepend_keymap = [
+  # Esc also cancels a copy/cut, so the yanked highlight goes away
+  { on = "<Esc>", run = ["escape", "unyank"], desc = "Clear selection and cancel copy/cut" },
+]
