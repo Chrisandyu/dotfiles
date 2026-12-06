@@ -1,0 +1,194 @@
+#!/usr/bin/env bash
+# themes, wallpapers and wallbash colours
+#   theme          pick a theme            (SUPER+SHIFT+T)
+#   theme wall     pick a wallpaper        (SUPER+SHIFT+W)
+#   theme mode     pick auto, dark, light  (SUPER+SHIFT+R)
+#   theme apply    re-apply the saved choice, runs at login
+#   theme cache    make every missing thumbnail and colour file
+# a theme is a folder of wallpapers in ~/.local/share/wallthemes, plus an "icons" file naming its icon theme
+# colours come from the wallpaper (wallbash.sh, from HyDE), templates in ~/.config/theme/templates
+set -euo pipefail
+
+themes="$HOME/.local/share/wallthemes"
+templates="$HOME/.config/theme/templates"
+state="$HOME/.local/state/theme"
+cache="$HOME/.cache/theme"
+rofi_dir="$HOME/.config/rofi"
+rounding=12 # same as decoration rounding in hyprland.lua, the menus round their corners to match
+
+mkdir -p "$state/walls" "$cache"
+
+current_theme() { cat "$state/theme"; }
+current_mode() { cat "$state/mode" 2>/dev/null || echo auto; }
+
+walls_of() { # wallpaper file names of a theme
+    find "$themes/$1" -maxdepth 1 -type f ! -name icons -printf '%f\n' | sort
+}
+
+wall_of() { # saved wallpaper of a theme, else its first one
+    local saved
+    saved=$(cat "$state/walls/$1" 2>/dev/null || true)
+    if [ -n "$saved" ] && [ -f "$themes/$1/$saved" ]; then
+        echo "$saved"
+    else
+        walls_of "$1" | head -1
+    fi
+}
+
+# thumbnails and colours for one wallpaper, same commands as HyDE so colours come out identical
+prepare() { # theme file
+    local src="$themes/$1/$2" t="$cache/thumbs/$1/$2" d="$cache/dcol/$1/$2"
+    mkdir -p "$(dirname "$t")" "$(dirname "$d")"
+    [ -e "$t.thmb" ] || magick "$src"[0] -strip -resize 1000 -gravity center -extent 1000 -quality 90 "$t.thmb"
+    [ -e "$t.sqre" ] || { magick "$src"[0] -strip -thumbnail 500x500^ -gravity center -extent 500x500 "$t.sqre.png" && mv "$t.sqre.png" "$t.sqre"; }
+    [ -e "$t.blur" ] || magick "$src"[0] -strip -scale 10% -blur 0x3 -resize 100% "$t.blur"
+    [ -e "$t.quad" ] || { magick "$t.sqre" \( -size 500x500 xc:white -fill "rgba(0,0,0,0.7)" -draw "polygon 400,500 500,500 500,0 450,0" -fill black -draw "polygon 500,500 500,0 450,500" \) -alpha Off -compose CopyOpacity -composite "$t.quad.png" && mv "$t.quad.png" "$t.quad"; }
+    [ -e "$d.dcol" ] || "$HOME/.local/lib/theme/wallbash.sh" "$t.thmb" "$d" > /dev/null
+}
+
+# sed script swapping <wallbash_*> placeholders for colours; inverted swaps group 1 with 4 and 2 with 3
+substitutions() { # inverted(0/1)
+    local i src j script="" v
+    for i in 1 2 3 4; do
+        src=$i
+        [ "$1" -eq 1 ] && src=$((5 - i))
+        for v in pry txt; do
+            local hex="dcol_${v}${src}" rgba="dcol_${v}${src}_rgba"
+            script+="s|<wallbash_${v}${i}>|${!hex}|g;s|<wallbash_${v}${i}_rgba(\([^)]*\))>|${!rgba}|g;"
+        done
+        for j in 1 2 3 4 5 6 7 8 9; do
+            local hex="dcol_${src}xa${j}" rgba="dcol_${src}xa${j}_rgba"
+            script+="s|<wallbash_${i}xa${j}>|${!hex}|g;s|<wallbash_${i}xa${j}_rgba(\([^)]*\))>|${!rgba}|g;"
+        done
+    done
+    printf '%s' "$script"
+}
+
+render() { # template sed-script; first line is "target|command"
+    local head target cmd
+    head=$(head -1 "$1")
+    target="${head%%|*}"
+    target="${target/#\~/$HOME}"
+    cmd=""
+    [[ $head == *"|"* ]] && cmd="${head#*|}"
+    mkdir -p "$(dirname "$target")"
+    sed '1d' "$1" | sed "$2" > "$target.tmp"
+    mv "$target.tmp" "$target"
+    [ -z "$cmd" ] || bash -c "$cmd"
+}
+
+apply() { # [transition: yes/no]
+    local theme wall mode src icons inverted
+    theme=$(current_theme)
+    wall=$(wall_of "$theme")
+    mode=$(current_mode)
+    src="$themes/$theme/$wall"
+    echo "$wall" > "$state/walls/$theme" # custom-colors reads this
+    prepare "$theme" "$wall"
+
+    # wallpaper, the daemon starts with the session so give it a moment at login
+    for _ in $(seq 20); do awww query > /dev/null 2>&1 && break; sleep 0.1; done
+    if [ "${1:-yes}" = yes ]; then
+        awww img "$src" --transition-bezier .43,1.19,1,.4 --transition-type grow --transition-duration 0.4 \
+            --transition-fps 60 --invert-y --transition-pos "$(hyprctl cursorpos)"
+    else
+        awww img "$src" --transition-type none
+    fi
+
+    # current wallpaper's pictures for the rofi menus and hyprlock
+    for ext in thmb sqre blur quad; do ln -sfn "$cache/thumbs/$theme/$wall.$ext" "$cache/wall.$ext"; done
+    magick "$src"[0] "$cache/wall.png" &
+
+    # colours: auto follows the wallpaper, dark/light flip the palette when the wallpaper is the other way
+    set -a
+    # shellcheck disable=SC1090
+    source "$cache/dcol/$theme/$wall.dcol"
+    set +a
+    inverted=0
+    if [ "$mode" != auto ] && [ "$mode" != "$dcol_mode" ]; then inverted=1; fi
+    # waybar sits on the wallpaper, so it always keeps the wallpaper's own colours
+    local script wall_script s
+    script=$(substitutions "$inverted")
+    wall_script=$(substitutions 0)
+    for t in "$templates"/*.dcol; do
+        s=$script
+        [ "$(basename "$t")" = waybar.dcol ] && s=$wall_script
+        render "$t" "$s" &
+    done
+    wait
+
+    # gtk and icons, gtk apps pick these up live
+    # color-scheme stays dark like under HyDE, light would flip kitty to its light theme and sites in firefox
+    icons=$(cat "$themes/$theme/icons")
+    gsettings set org.gnome.desktop.interface gtk-theme Wallbash-Gtk
+    gsettings set org.gnome.desktop.interface icon-theme "$icons"
+    gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+    sed -i "s/^icon_theme=.*/icon_theme=$icons/" "$HOME/.config/qt5ct/qt5ct.conf" "$HOME/.config/qt6ct/qt6ct.conf"
+
+    # my own colour picks for this wallpaper go on top, and mako/waybar/kitty reload
+    "$HOME/.local/bin/custom-colors" --apply
+}
+
+cache_all() { # every wallpaper of every theme, 4 at a time
+    export -f prepare
+    export themes cache
+    (cd "$themes" && find . -mindepth 2 -maxdepth 2 -type f ! -name icons -printf '%P\n') |
+        xargs -P4 -d '\n' -n1 bash -c 'prepare "${1%%/*}" "${1#*/}"' _
+}
+
+monitor_width() {
+    hyprctl -j monitors | jq '.[] | select(.focused) | if (.transform % 2 == 0) then .width else .height end'
+}
+
+font='* { font: "JetBrainsMono Nerd Font 10"; }'
+
+pick_theme() {
+    local cols current choice t
+    cols=$((($(monitor_width) - 40) / 720))
+    current=$(current_theme)
+    choice=$(
+        for d in "$themes"/*/; do
+            t=$(basename "$d")
+            [ -e "$cache/thumbs/$t/$(wall_of "$t").sqre" ] || prepare "$t" "$(wall_of "$t")"
+            printf '%s\0icon\x1f%s\n' "$t" "$cache/thumbs/$t/$(wall_of "$t").sqre"
+        done | rofi -dmenu -theme-str "$font" \
+            -theme-str "window{width:100%;} listview{columns:$cols;} element{border-radius:$((rounding * 5))px;padding:0.5em;} element-icon{size:23em;border-radius:$((rounding * 5 - 5))px;}" \
+            -theme "$rofi_dir/selector.rasi" -select "$current"
+    ) || exit 0
+    echo "$choice" > "$state/theme"
+    apply
+}
+
+pick_wall() {
+    local theme cols choice
+    theme=$(current_theme)
+    cols=$((($(monitor_width) - 40) / 410))
+    choice=$(
+        walls_of "$theme" | while read -r w; do
+            [ -e "$cache/thumbs/$theme/$w.sqre" ] || prepare "$theme" "$w"
+            printf '%s\0icon\x1f%s\n' "$w" "$cache/thumbs/$theme/$w.sqre"
+        done | rofi -dmenu -theme-str "$font" \
+            -theme-str "window{width:100%;} listview{columns:$cols;spacing:5em;} element{border-radius:$((rounding * 3))px;orientation:vertical;} element-icon{size:28em;border-radius:0em;} element-text{padding:1em;}" \
+            -theme "$rofi_dir/selector.rasi" -select "$(wall_of "$theme")"
+    ) || exit 0
+    echo "$choice" > "$state/walls/$theme"
+    apply
+}
+
+pick_mode() {
+    local choice
+    # plain list in the same style as the clipboard menu
+    choice=$(printf '%s\n' auto dark light | rofi -dmenu -i -p "mode" -no-custom -select "$(current_mode)" \
+        -theme-str 'element-icon { enabled: false; size: 0em; } window { padding: 0px; height: 0; } element { padding: 8px 16px; } element-text { padding: 0px; } listview { lines: 3; fixed-height: false; } listbox { children: [ "listview" ]; }') || exit 0
+    echo "$choice" > "$state/mode"
+    apply no
+}
+
+case "${1:-}" in
+    "") pkill -x rofi && exit 0; pick_theme ;;
+    wall) pkill -x rofi && exit 0; pick_wall ;;
+    mode) pkill -x rofi && exit 0; pick_mode ;;
+    apply) apply no ;;
+    cache) cache_all ;;
+    *) echo "usage: theme [wall|mode|apply|cache]" >&2; exit 1 ;;
+esac

@@ -6,7 +6,7 @@ configuration {
 }
 
 /* Import the Wallbash file */
-@import "~/.cache/hyde/wallbash/wallbash.rasi"
+@import "~/.cache/theme/wallbash.rasi"
 
 * {
     font: "JetBrainsMono Nerd Font 12";
@@ -83,8 +83,4 @@ entry {
     placeholder:       "";          /* Removes the placeholder text */
 }
 
-//@theme "/home/chris/.local/share/rofi/themes/style_10.rasi"
-
-//@theme "/home/chris/.local/share/rofi/themes/style_10.rasi"
-
-@theme "/home/chris/.local/share/rofi/themes/style_10.rasi"
+@theme "~/.config/rofi/style.rasi"

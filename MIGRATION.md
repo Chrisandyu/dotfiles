@@ -42,7 +42,7 @@ Plan: **vendor `wallbash.sh` as-is** (colours stay identical) and replace the re
 | GTK themes | `~/.local/share/themes/Frosted-Glass` (+ others) | Copy used ones | no |
 | Icons | `~/.local/share/icons/Tela-circle-*` | Copy used ones, or `tela-circle-icon-theme-*` from AUR | no |
 | Fonts | `~/.local/share/fonts/CaskaydiaCove/` | Keep every font exactly as now; install `ttf-cascadia-code-nerd`, `ttf-jetbrains-mono-nerd`, `cantarell-fonts` | no |
-| Other app configs | `btop`, `fastfetch`, `starship`, `mpv`, `zed` (editor in terminal: install `nano`, skip micro), `Code - OSS`, `keepassxc`, `mimeapps.list`, `user-dirs.dirs` | Copy what I care about | no |
+| Other app configs | `btop`, `fastfetch`, `starship`, `mpv`, `zed`, `micro` (terminal editor), `keepassxc`, `mimeapps.list`, `user-dirs.dirs` | Copy what I care about | no |
 | Textbook launcher | `~/Documents/SXCTXT/launcher.sh` (SUPER+Y) | Copy | no |
 | Package list | `pacman -Qqe` (138 pkgs) | Prune HyDE deps, reinstall | yes (`packages.txt`) |
 

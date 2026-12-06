@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# screenshot to the clipboard, then open it in satty to draw on or save to ~/Pictures/Screenshots
+#   screenshot area     drag a box or click a window   (SUPER+P)
+#   screenshot freeze   same, with the screen frozen    (SUPER+CTRL+P)
+#   screenshot monitor  the focused monitor             (SUPER+ALT+P)
+#   screenshot all      every monitor                   (PRINT)
+set -euo pipefail
+
+dir="$HOME/Pictures/Screenshots"
+tmp="${XDG_RUNTIME_DIR:-/tmp}/screenshot.png"
+mkdir -p "$dir"
+
+# one capture at a time: Hyprland sometimes fires the key twice, the second run quits here
+exec 9> "${XDG_RUNTIME_DIR:-/tmp}/screenshot.lock"
+flock -n 9 || exit 0
+
+# slurp offers the visible windows as click targets
+region() {
+    hyprctl -j clients | jq -r --argjson ws "$(hyprctl -j monitors | jq '[.[].activeWorkspace.id]')" \
+        '.[] | select(.workspace.id as $w | $ws | index($w)) | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' | slurp
+}
+
+case "${1:-}" in
+    area) grim -g "$(region)" "$tmp" ;;
+    freeze)
+        hyprpicker -r -z &
+        picker=$!
+        sleep 0.2
+        trap 'kill $picker' EXIT # unfreeze even when the selection is cancelled
+        grim -g "$(region)" "$tmp"
+        kill $picker
+        trap - EXIT
+        ;;
+    monitor) grim -o "$(hyprctl -j monitors | jq -r '.[] | select(.focused) | .name')" "$tmp" ;;
+    all) grim "$tmp" ;;
+    *) echo "usage: screenshot area|freeze|monitor|all" >&2; exit 1 ;;
+esac
+
+wl-copy < "$tmp"
+exec 9>&- # free the lock, so a new screenshot works while satty is open
+satty --filename "$tmp" --output-filename "$dir/$(date +%y%m%d_%Hh%Mm%Ss_screenshot.png)" --copy-command wl-copy

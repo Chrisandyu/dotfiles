@@ -16,15 +16,11 @@ chaotic-mirrorlist
 claude-desktop
 cliphist
 cmatrix
-code
 curl
-dolphin
 efibootmgr
-electron
 fastfetch
 fd
 feh
-ffmpegthumbs
 firefox
 firefox-extension-keepassxc-browser
 fzf
@@ -48,6 +44,7 @@ hyprpolkitagent
 hyprquery-git
 hyprsunset
 imagemagick
+inter-font
 jq
 kde-cli-tools
 keepassxc
@@ -130,6 +127,7 @@ wlogout
 wofi
 xdg-desktop-portal-gtk
 xdg-desktop-portal-hyprland
+xdg-desktop-portal-termfilechooser-boydaihungst-git
 xdg-user-dirs
 xf86-video-intel
 xorg-server

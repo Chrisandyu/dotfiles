@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-# rofi list of clipboard history, picking an entry makes it the current clipboard
-set -euo pipefail
-
-style='element-icon { enabled: false; size: 0em; } window { padding: 0px; } element { padding: 8px 16px; } element-text { padding: 0px; } listview { lines: 8; }'
-
-# cliphist lines are "<id>\t<text>", rofi shows only the text column
-choice=$(cliphist list | rofi -dmenu -i -p "clipboard" -display-columns 2 -theme-str "$style") || exit 0
-cliphist decode <<< "$choice" | wl-copy

@@ -1,0 +1,2 @@
+# session environment, read by uwsm at login
+export PATH="$HOME/.local/bin:$PATH"

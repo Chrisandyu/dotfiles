@@ -1,20 +1,20 @@
 {
     "label": "lock",
-    "action": "hyde-shell lock-session",
+    "action": "loginctl lock-session",
     "text": "Lock",
     "keybind": "l"
 },
 
 {
     "label": "logout",
-    "action": "hyde-shell logout",
+    "action": "uwsm stop",
     "text": "Logout",
     "keybind": "e"
 },
 
 {
     "label": "suspend",
-    "action": "hyde-shell lock-session & disown && systemctl suspend",
+    "action": "loginctl lock-session && systemctl suspend",
     "text": "Suspend",
     "keybind": "u"
 },

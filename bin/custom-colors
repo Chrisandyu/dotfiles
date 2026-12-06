@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# rofi menu to swap wallbash colours on waybar and kitty for my own, mako follows the bar
+# each wallpaper gets its own picks in ~/.config/custom-colors/<theme>/<wallpaper>, wallbash never touches them
+# "custom-colors --apply" skips the menu, ~/.local/bin/theme runs it on every theme/wallpaper/mode switch
+set -euo pipefail
+
+# the theme script saves the current theme and each theme's wallpaper here
+theme=$(cat "$HOME/.local/state/theme/theme")
+wallpaper=$(cat "$HOME/.local/state/theme/walls/$theme")
+
+state="$HOME/.config/custom-colors/$theme/$wallpaper"
+waybar_css="$HOME/.config/waybar/custom-colors.css"
+kitty_conf="$HOME/.config/kitty/custom-colors.conf"
+mako_conf="$HOME/.config/mako/config"
+style='element-icon { enabled: false; size: 0em; } window { padding: 0px; } element { padding: 8px 16px; } element-text { padding: 0px; } listview { lines: 8; fixed-height: false; } listbox { children: [ "listview" ]; } window { height: 0; }'
+
+# menu name, then which app and colour name it changes
+# "waybar text" also covers unselected workspaces, waybar just fades them to 40%
+labels=("waybar background" "waybar text" "waybar selected workspace" "waybar selected workspace text" "kitty background" "kitty text")
+targets=("waybar main-bg" "waybar main-fg" "waybar wb-act-bg" "waybar wb-act-fg" "kitty background" "kitty foreground")
+
+mkdir -p "$(dirname "$state")"
+touch "$state"
+
+menu() {
+    rofi -dmenu -i -no-custom -format i -p "$1" -theme-str "$style"
+}
+
+# rebuild both override files from the saved picks, then reload
+apply() {
+    {
+        echo "/* made by ~/.local/bin/custom-colors, edits get overwritten */"
+        # keep the opacity wallbash gave each colour, only swap the r g b
+        awk '
+            FNR == NR {
+                if ($1 == "@define-color") {
+                    a = 1
+                    if (match($3, /,[0-9.]+\);$/)) a = substr($3, RSTART + 1, RLENGTH - 3)
+                    alpha[$2] = a
+                }
+                next
+            }
+            $1 == "waybar" {
+                if (!($2 in alpha)) {
+                    print "custom-colors: " $2 " missing from theme.css" > "/dev/stderr"
+                    exit 1
+                }
+                h = substr($3, 2)
+                printf "@define-color %s rgba(%d,%d,%d,%s);\n", $2,
+                    strtonum("0x" substr(h, 1, 2)), strtonum("0x" substr(h, 3, 2)), strtonum("0x" substr(h, 5, 2)), alpha[$2]
+            }
+        ' "$HOME/.config/waybar/theme.css" "$state"
+    } > "$waybar_css"
+    {
+        echo "# made by ~/.local/bin/custom-colors, edits get overwritten"
+        awk '$1 == "kitty" { print $2 " " $3 }' "$state"
+    } > "$kitty_conf"
+
+    # mako copies the bar's final colours (my pick if set, else wallbash)
+    # background is 95% opaque (F2), text is solid, border is the text at 27%
+    read -r bg fg border < <(awk '
+        $1 == "@define-color" && match($3, /[0-9.]+,[0-9.]+,[0-9.]+,[0-9.]+/) {
+            split(substr($3, RSTART, RLENGTH), c, ",")
+            col[$2] = sprintf("%02X%02X%02X", c[1], c[2], c[3])
+        }
+        END {
+            if (!("main-bg" in col) || !("main-fg" in col)) {
+                print "custom-colors: main-bg/main-fg missing from waybar css" > "/dev/stderr"
+                exit 1
+            }
+            print "#" col["main-bg"] "F2", "#" col["main-fg"] "FF", "#" col["main-fg"] "44"
+        }
+    ' "$HOME/.config/waybar/theme.css" "$waybar_css")
+    sed -i \
+        -e "s/^background-color=.*/background-color=$bg/" \
+        -e "s/^text-color=.*/text-color=$fg/" \
+        -e "0,/^border-color=.*/s//border-color=$border/" \
+        "$mako_conf"
+    makoctl reload || true # fine if mako isn't running
+
+    pkill -USR2 -x waybar || true # fine if waybar isn't running
+    pkill -USR1 -x kitty || true # same for kitty
+}
+
+if [ "${1:-}" = "--apply" ]; then
+    apply
+    exit 0
+fi
+
+# list each colour with its saved hex, or "wallbash" if it isn't changed
+rows=()
+for i in "${!labels[@]}"; do
+    hex=$(awk -v t="${targets[$i]}" '$1 " " $2 == t { print $3 }' "$state")
+    rows+=("${labels[$i]}  ${hex:-wallbash}")
+done
+rows+=("reset this wallpaper")
+
+choice=$(printf '%s\n' "${rows[@]}" | menu "$wallpaper") || exit 0
+
+if [ "$choice" -eq "${#labels[@]}" ]; then
+    : > "$state"
+    apply
+    exit 0
+fi
+
+target="${targets[$choice]}"
+action=$(printf '%s\n' "pick from screen" "type hex" "reset to wallbash" | menu "${labels[$choice]}") || exit 0
+
+case "$action" in
+    0) hex=$(hyprpicker -f hex) ;;
+    1) hex=$(rofi -dmenu -p "hex" -theme-str "$style listview { lines: 0; }" < /dev/null) || exit 0 ;;
+    2) hex="" ;;
+esac
+
+# escape in hyprpicker or an empty hex box means cancel, not reset
+if [ "$action" -ne 2 ] && [ -z "$hex" ]; then
+    exit 0
+fi
+
+# the old pick always goes, a new one is added back below
+grep -v "^$target " "$state" > "$state.tmp" || true
+mv "$state.tmp" "$state"
+
+if [ -n "$hex" ]; then
+    hex="#${hex#\#}"
+    if [[ ! "$hex" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+        notify-send "custom colours" "\"$hex\" isn't a hex colour like #1e1e2e"
+        exit 1
+    fi
+    echo "$target $hex" >> "$state"
+fi
+
+apply

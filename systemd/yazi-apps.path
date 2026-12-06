@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch app .desktop files for yazi's "Open with" list
+
+[Path]
+PathChanged=/usr/share/applications
+PathChanged=%h/.local/share/applications
+PathChanged=%h/.config/mimeapps.list
+
+[Install]
+WantedBy=default.target

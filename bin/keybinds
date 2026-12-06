@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# keybind cheat sheet (SUPER+/), lists every bind that has a description in hyprland.lua
+# centred, in the same small menu style as the clipboard, a bit more opaque
+set -euo pipefail
+
+pkill -x rofi && exit 0
+
+# modmask bits: shift 1, ctrl 4, alt 8, super 64
+rows=$(hyprctl -j binds | jq -r '
+    .[] | select(.description != "") |
+    [ (if .modmask / 64 % 2 >= 1 then "SUPER" else empty end),
+      (if .modmask / 4 % 2 >= 1 then "CTRL" else empty end),
+      (if .modmask / 8 % 2 >= 1 then "ALT" else empty end),
+      (if .modmask % 2 == 1 then "SHIFT" else empty end),
+      (.key | sub("mouse:272"; "left drag") | sub("mouse:273"; "right drag")) ] as $k |
+    "\($k | join("+"))\t\(.description)"' | awk -F '\t' '{ printf "%-22s %s\n", $1, $2 }')
+
+# the menu background is 70% opaque (B3), this one is 80% (CC)
+bg=$(sed -n 's/.*main-bg: *#\([0-9A-Fa-f]\{6\}\).*/\1/p' "$HOME/.config/rofi/theme.rasi")
+
+rofi -dmenu -i -p "" -no-custom \
+    -theme-str '* { font: "JetBrainsMono Nerd Font 10"; }' \
+    -theme-str "* { main-bg: #${bg}CC; }" \
+    -theme-str 'entry { placeholder: "Keybinds"; }' \
+    -theme-str 'window { width: 34em; border: 2px; border-radius: 18px; } wallbox { border-radius: 12px; } element { border-radius: 12px; }' \
+    -theme "$HOME/.config/rofi/menu.rasi" <<< "$rows" > /dev/null || true

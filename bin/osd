@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# volume and brightness keys, shows the level as a mako notification that replaces itself
+#   osd up | down | mute | mic | bright-up | bright-down
+set -euo pipefail
+
+id_file="${XDG_RUNTIME_DIR:-/tmp}/osd.id"
+
+show() { # title percent
+    local id
+    id=$(cat "$id_file" 2>/dev/null || echo 0)
+    notify-send -a osd -t 1500 -p -r "$id" -h "int:value:$2" "$1" > "$id_file"
+}
+
+volume() {
+    local v
+    v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@)
+    if [[ $v == *MUTED* ]]; then show "muted" 0; else show "volume" "$(awk '{printf "%d", $2 * 100}' <<< "$v")"; fi
+}
+
+case "${1:-}" in
+    up) wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+; volume ;;
+    down) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; volume ;;
+    mute) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle; volume ;;
+    mic)
+        wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+        if [[ $(wpctl get-volume @DEFAULT_AUDIO_SOURCE@) == *MUTED* ]]; then show "mic muted" 0; else show "mic on" 100; fi
+        ;;
+    bright-up) brightnessctl -q set 5%+; show "brightness" "$(brightnessctl -m | cut -d, -f4 | tr -d %)" ;;
+    bright-down) brightnessctl -q set 5%-; show "brightness" "$(brightnessctl -m | cut -d, -f4 | tr -d %)" ;;
+    *) echo "usage: osd up|down|mute|mic|bright-up|bright-down" >&2; exit 1 ;;
+esac

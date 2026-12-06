@@ -1,0 +1,6 @@
+[Unit]
+Description=Regenerate yazi's "Open with" list from installed apps
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/yazi-apps
