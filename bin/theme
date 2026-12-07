@@ -140,7 +140,7 @@ monitor_width() {
     hyprctl -j monitors | jq '.[] | select(.focused) | if (.transform % 2 == 0) then .width else .height end'
 }
 
-font='* { font: "JetBrainsMono Nerd Font 10"; }'
+font='* { font: "CaskaydiaCove Nerd Font 10"; }'
 
 pick_theme() {
     local cols current choice t

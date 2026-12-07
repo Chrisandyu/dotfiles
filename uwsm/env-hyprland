@@ -6,3 +6,5 @@ export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 export MOZ_ENABLE_WAYLAND=1
 export GDK_SCALE=1
 export ELECTRON_OZONE_PLATFORM_HINT=auto
+export XCURSOR_THEME=Adwaita # before Hyprland starts, so its first cursor is already the right one
+export XCURSOR_SIZE=20

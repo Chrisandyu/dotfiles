@@ -60,7 +60,7 @@ Plan: **vendor `wallbash.sh` as-is** (colours stay identical) and replace the re
 | Logout launcher | already have `wlogout-custom` |
 | `hydectl`, `hyde-shell`, emoji/glyph/websearch/game launcher, alt-tab script, keybind hint | Drop unless I use them |
 | uwsm startup | Keep `hyprland-uwsm` session (clean systemd env), or plain `hyprland` |
-| SDDM | **Keep SDDM** exactly as now (copy `/etc/sddm.conf.d/` and the theme in `/usr/share/sddm/themes/`) |
+| SDDM | Logs in by itself at boot and Hyprland starts hyprlock first, so the lock screen is the login screen; unlocking it also unlocks the keyring. Install the three files: `sudo install -m644 sddm/zz-autologin.conf /etc/sddm.conf.d/` and `sudo install -m644 pam/hyprlock /etc/pam.d/hyprlock` and `sudo install -m644 security/faillock.conf /etc/security/faillock.conf` (10 wrong passwords, then a 1 minute wait) |
 | Startup apps | `awww-daemon`, `waybar`, `mako`, `hyprpolkitagent`, `hypridle`, `cliphist` (text + image), `nm-applet --indicator`, `blueman-applet`, `udiskie --no-automount --smart-tray`; hyprsunset stays as user service |
 
 Keybinds I set myself (keep): SUPER+BACKSPACE wlogout, SUPER+A rofi, SUPER+Y textbooks, SUPER+SHIFT+C custom colours, SUPER+C hide waybar, SUPER+M fix cursor, workspaces 6-10 disabled, Samsung mirror rule.

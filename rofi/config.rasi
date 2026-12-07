@@ -9,7 +9,7 @@ configuration {
 @import "~/.cache/theme/wallbash.rasi"
 
 * {
-    font: "JetBrainsMono Nerd Font 12";
+    font: "CaskaydiaCove Nerd Font 10";
     
     background-color:   transparent;
     

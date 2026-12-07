@@ -14,6 +14,9 @@ files=(
     "$HOME/.config/hypr/hyprlock.conf"                         "hypr/hyprlock.conf"
     "$HOME/.config/hypr/hyprsunset.conf"                       "hypr/hyprsunset.conf"
     "$HOME/.config/hypr/profile.png"                           "hypr/profile.png"
+    "/etc/sddm.conf.d/zz-autologin.conf"                       "sddm/zz-autologin.conf"
+    "/etc/pam.d/hyprlock"                                      "pam/hyprlock"
+    "/etc/security/faillock.conf"                              "security/faillock.conf"
     "$HOME/.config/uwsm/env"                                   "uwsm/env"
     "$HOME/.config/uwsm/env-hyprland"                          "uwsm/env-hyprland"
 

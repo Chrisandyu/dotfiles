@@ -19,7 +19,7 @@ rows=$(hyprctl -j binds | jq -r '
 bg=$(sed -n 's/.*main-bg: *#\([0-9A-Fa-f]\{6\}\).*/\1/p' "$HOME/.config/rofi/theme.rasi")
 
 rofi -dmenu -i -p "" -no-custom \
-    -theme-str '* { font: "JetBrainsMono Nerd Font 10"; }' \
+    -theme-str '* { font: "CaskaydiaCove Nerd Font Mono 10"; }' \
     -theme-str "* { main-bg: #${bg}CC; }" \
     -theme-str 'entry { placeholder: "Keybinds"; }' \
     -theme-str 'window { width: 34em; border: 2px; border-radius: 18px; } wallbox { border-radius: 12px; } element { border-radius: 12px; }' \

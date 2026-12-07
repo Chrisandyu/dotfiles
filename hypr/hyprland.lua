@@ -2,12 +2,6 @@
 -- size in window rules is width then height, as a share of the screen or in pixels ("900 600")
 
 -- ============================================
--- ENVIRONMENT
--- ============================================
-hl.env("XCURSOR_THEME", "Adwaita")
-hl.env("XCURSOR_SIZE", "20")
-
--- ============================================
 -- LOOK AND FEEL
 -- ============================================
 hl.config({
@@ -69,6 +63,7 @@ hl.config({
         disable_hyprland_logo = true,
         disable_splash_rendering = true,
         force_default_wallpaper = 0,
+        background_color = "rgb(000000)", -- black behind the lock screen while it starts at boot
         anr_missed_pings = 5,
         allow_session_lock_restore = true,
         font_family = "Cantarell",
@@ -245,11 +240,10 @@ hl.layer_rule({
 -- STARTUP
 -- ============================================
 hl.on("hyprland.start", function()
+    -- boot logs in by itself (sddm autologin), so the lock screen is the login screen
+    -- wallpaper and bar only start once it's unlocked, so nothing shows behind it while it loads
+    hl.exec_cmd("hyprlock --no-fade-in; awww-daemon --format xrgb & theme apply; waybar")
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP QT_QPA_PLATFORMTHEME")
-    hl.exec_cmd('hyprctl setcursor "Adwaita" 20')
-    hl.exec_cmd("awww-daemon --format xrgb")
-    hl.exec_cmd("theme apply") -- wallpaper and colours, waits for awww-daemon
-    hl.exec_cmd("waybar")
     hl.exec_cmd("mako")
     hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
     hl.exec_cmd("hypridle")
