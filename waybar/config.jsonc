@@ -45,7 +45,7 @@
         "format-icons": {
             "default": ["󰕿", "󰖀", "󰕾"]
         },
-        "on-click": "pavucontrol"
+        "on-click": "sound"
     },
 
     "custom/bat-icon": {
@@ -66,6 +66,6 @@
         "format-wifi": "",
         "format-ethernet": "󰈀",
         "format-disconnected": "󰖪",
-        "on-click": "nm-connection-editor" 
+        "on-click": "kitty --class nmtui-float -o confirm_os_window_close=0 -e nmtui"
     }
 }

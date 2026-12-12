@@ -16,11 +16,11 @@ git clone https://aur.archlinux.org/yay-bin.git /tmp/yay-bin && (cd /tmp/yay-bin
 ## 2. Packages
 
 `packages-repo.txt` is official repo packages, `packages-aur.txt` is AUR.
-Drop `xf86-video-intel` (old laptop leftover, the new one is AMD).
+Both come from whichever laptop ran `./sync.sh` last.
 
 ```bash
 cd ~/Documents/backup
-grep -vx xf86-video-intel packages-repo.txt | sudo pacman -S --needed -
+sudo pacman -S --needed - < packages-repo.txt
 yay -S --needed - < packages-aur.txt
 ```
 
@@ -34,6 +34,8 @@ Not in pacman, install by hand:
 
 ```bash
 ./restore.sh
+ya pkg install   # yazi theme, from yazi/package.toml
+ln -sfn ~/.local/share/themes/Wallbash-Gtk/gtk-4.0 ~/.config/gtk-4.0   # gtk4 apps follow the wallpaper colours too
 ```
 
 It copies everything listed in `files.sh` back into `~/.config`, `~/.local/bin`, `~/.local/share` and `~/.zshrc`.
@@ -54,8 +56,10 @@ Copy these from the old laptop over the network (both on Tailscale, or same Wi-F
 
 ```bash
 # run on the new laptop, OLD = old laptop's hostname or IP
-for p in .local/share/wallthemes .local/share/fonts .local/share/icons .local/bin/canvas \
-         Documents Pictures Desktop Dev .ssh .gnupg Passwords.kdbx .zsh_history .mozilla; do
+for p in .local/share/wallthemes .local/share/icons/Tela-circle-green .local/state/theme .local/bin/canvas .local/share/icons/hicolor \
+         .oh-my-zsh .claude/CLAUDE.md .claude/settings.json .claude/hooks .claude/skills .claude/projects \
+         .config/vesktop .config/keepassxc .config/obs-studio .config/qalculate .config/micro .config/mpv .config/fastfetch \
+         Documents Pictures Desktop Dev .gnupg Passwords.kdbx .zsh_history; do
     rsync -a --info=progress2 --exclude node_modules --exclude target --exclude .venv "chris@OLD:$p" "$HOME/$(dirname "$p")/"
 done
 ```
@@ -68,26 +72,33 @@ rsync -ac --dry-run --itemize-changes --exclude node_modules --exclude target --
 ```
 
 Repeat for each folder.
-Fix permissions after: `chmod 700 ~/.ssh ~/.gnupg && chmod 600 ~/.ssh/id_ed25519`.
+It asks for the password once per item, so a mistyped one skips that item silently. The check catches it.
+Fix permissions after: `chmod 700 ~/.gnupg`.
+
+`.oh-my-zsh` is needed by `.zshrc`. The `.claude` items bring over Claude settings, memory and old chats (log in to Claude separately). The `.config` ones are app settings, so Discord, KeePassXC and OBS stay set up.
+`.local/state/theme` holds the current theme and wallpaper. Without it `theme apply` fails, so there's no wallpaper and waybar won't start.
+Fonts come from pacman (`ttf-cascadia-code-nerd`, `ttf-jetbrains-mono-nerd`, `noto-fonts-cjk`), the rest of `~/.local/share/fonts` was HyDE's.
+Only Tela-circle-green of the icon themes is used.
+Each laptop gets its own SSH key (`ssh-keygen -t ed25519`, then `gh auth login` with SSH, which uploads it), so `.ssh` isn't copied.
 
 Leave behind: `~/HyDE`, `hyde-rollback.tar.zst`, `~/.cache`, `~/.local/share/zed`, `~/.config/hyde`, `~/.config/hypr.bak`.
-Firefox can be copied (`~/.mozilla`) or just signed into with Firefox Sync, which is cleaner.
+Firefox comes back through Firefox Sync, so `~/.mozilla` isn't copied.
 
 ## 5. Services
 
 ```bash
-sudo systemctl enable sddm bluetooth NetworkManager power-profiles-daemon tailscaled
+sudo systemctl enable sddm bluetooth NetworkManager power-profiles-daemon
 systemctl --user enable hyprsunset.service yazi-apps.path claude-reap.timer claude-remote.service xdg-user-dirs.service
-sudo tailscale up
 ```
 
-`claude-remote.service` names the session after the hostname (`%H`), so this one shows up as `arch2`.
+Tailscale is optional, it's only needed to reach the laptop from a different network (`sudo systemctl enable --now tailscaled && sudo tailscale up`).
+
+Remote control won't start until `~/.claude.json` has `"remoteDialogSeen": true` and `projects["/home/chris"].hasTrustDialogAccepted: true` (run `claude remote-control` once in a terminal and answer the prompts, or set them by hand).
 pipewire, wireplumber and gnome-keyring are enabled by their packages.
 
 ## 6. Hardware differences
 
-Screen is 1920x1200, so use scale 1.25 instead of 1.33.
-Check the panel name with `hyprctl monitors` (probably still `eDP-1`) and edit `apply_laptop_scale` in `~/.config/hypr/hyprland.lua`.
+Screen is 1920x1200 (`eDP-1`), scale 1.25, already set in `hyprland.lua`.
 The Samsung and LG mirror lines work as-is.
 
 Memory is zram only, no swapfile, so no hibernate.

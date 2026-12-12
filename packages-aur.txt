@@ -1,6 +1,12 @@
+claude-desktop
+displaylink
+evdi-dkms
 firefox-extension-keepassxc-browser
+google-chrome
+gpu-screen-recorder-ui-git
 hypr-kdeconnect-fix-git
-sddm-silent-theme
 vesktop-bin
+wlogout
 xdg-desktop-portal-termfilechooser-boydaihungst-git
 yay-bin
+zoom

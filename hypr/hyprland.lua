@@ -78,15 +78,15 @@ hl.config({
 -- ============================================
 -- MONITORS
 -- ============================================
--- laptop screen at 1.33, or 1 while it's mirrored to an external monitor
+-- laptop screen at 1.25, or 1920x1080 at 1 while mirrored, so it fills the 16:9 external monitor
 local function apply_laptop_scale()
     local laptop = hl.get_monitor("eDP-1")
     local docked = laptop ~= nil and #laptop.mirrors > 0
     hl.monitor({
         output = "eDP-1",
-        mode = "preferred",
+        mode = docked and "1920x1080@60" or "preferred",
         position = "auto",
-        scale = docked and 1 or 1.33,
+        scale = docked and 1 or 1.25,
     })
 end
 
@@ -213,6 +213,14 @@ hl.window_rule({
     match = { class = "^(yazi-float)$" },
     float = true,
     size = "(monitor_w*0.43) (monitor_h*0.62)",
+    center = true,
+})
+
+hl.window_rule({
+    name = "nmtui_float",
+    match = { class = "^(nmtui-float)$" },
+    float = true,
+    size = "(monitor_w*0.4) (monitor_h*0.55)",
     center = true,
 })
 

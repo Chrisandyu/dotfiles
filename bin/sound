@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# sound menu (waybar volume click): mute toggles, then pick the output and input device
+# same small menu style as keybinds, the devices in use are drawn in the accent colour
+set -euo pipefail
+
+pkill -x rofi && exit 0
+
+# "Ryzen HD Audio Controller Speaker" -> "Laptop Speaker", drop the channel suffixes
+tidy() {
+    sed -e 's/Ryzen HD Audio Controller/Laptop/' \
+        -e 's/ThinkPad Hybrid USB-C with USB-A Dock/Dock/' \
+        -e 's/ \(Analog Stereo\|Digital Stereo (IEC958)\|Mono\)$//'
+}
+
+sink=$(pactl get-default-sink)
+source=$(pactl get-default-source)
+sinks=$(pactl -f json list sinks | jq -r '.[] | "\(.name)\t\(.description)"')
+sources=$(pactl -f json list sources | jq -r '.[] | select(.monitor_source == "") | "\(.name)\t\(.description)"')
+
+volume=$(pactl get-sink-volume @DEFAULT_SINK@ | grep -o '[0-9]*%' | head -1)
+[[ $(pactl get-sink-mute @DEFAULT_SINK@) == *yes ]] && speaker_label="Unmute speaker" || speaker_label="Mute speaker"
+[[ $(pactl get-source-mute @DEFAULT_SOURCE@) == *yes ]] && mic_label="Unmute mic" || mic_label="Mute mic"
+
+# rows shown in rofi and the command each row runs, same order
+rows=("$speaker_label" "$mic_label")
+actions=("pactl set-sink-mute @DEFAULT_SINK@ toggle" "pactl set-source-mute @DEFAULT_SOURCE@ toggle")
+active=()
+
+while IFS=$'\t' read -r name desc; do
+    [[ $name == "$sink" ]] && active+=("${#rows[@]}")
+    rows+=("$(printf '%-8s %s' Output "$(tidy <<< "$desc")")")
+    actions+=("pactl set-default-sink $name")
+done <<< "$sinks"
+
+while IFS=$'\t' read -r name desc; do
+    [[ $name == "$source" ]] && active+=("${#rows[@]}")
+    rows+=("$(printf '%-8s %s' Input "$(tidy <<< "$desc")")")
+    actions+=("pactl set-default-source $name")
+done <<< "$sources"
+
+# same opacity bump as keybinds
+bg=$(sed -n 's/.*main-bg: *#\([0-9A-Fa-f]\{6\}\).*/\1/p' "$HOME/.config/rofi/theme.rasi")
+
+pick=$(printf '%s\n' "${rows[@]}" | rofi -dmenu -i -p "" -no-custom -format i \
+    -a "$(IFS=,; echo "${active[*]}")" \
+    -theme-str '* { font: "CaskaydiaCove Nerd Font Mono 10"; }' \
+    -theme-str "* { main-bg: #${bg}CC; }" \
+    -theme-str "entry { placeholder: \"Sound  ${volume}\"; }" \
+    -theme-str 'window { width: 30em; height: 0; border: 2px; border-radius: 18px; } wallbox { border-radius: 12px; } element { border-radius: 12px; } listview { lines: 9; fixed-height: false; }' \
+    -theme-str 'element normal.active, element alternate.active { background-color: transparent; text-color: @main-br; } element selected.active { background-color: @select-bg; text-color: @select-fg; }' \
+    -theme "$HOME/.config/rofi/menu.rasi") || exit 0
+
+${actions[pick]}

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Canvas
+Comment=UCLA Canvas client
+Exec=/home/chris/.local/bin/canvas
+Icon=canvas
+Categories=Education;
+StartupWMClass=canvas

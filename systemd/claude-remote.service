@@ -1,12 +1,12 @@
 [Unit]
-Description=Claude Code Remote Control (arch)
+Description=Claude Code Remote Control (%H)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 WorkingDirectory=%h
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
-ExecStart=%h/.local/bin/claude remote-control --name "%H"
+ExecStart=%h/.local/bin/claude remote-control --name "%H" --no-create-session-in-dir
 Restart=on-failure
 RestartSec=10
 

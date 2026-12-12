@@ -50,6 +50,7 @@ ratio = [2, 3, 4]
 
 [open]
 prepend_rules = [
+  { url = "*/", use = ["app:dev.zed.Zed"] },
   { url = "*.sh", use = ["app:kitty-open", "app:vim"] },
   { mime = "application/arj", use = ["app:org.kde.ark"] },
   { mime = "application/gzip", use = ["app:org.kde.ark"] },

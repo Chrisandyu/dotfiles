@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Browse Claude Code sessions in yazi. Delete a summary file (or a project folder)
+in yazi, quit, confirm, and the matching sessions are purged."""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from datetime import datetime
+from pathlib import Path
+
+CLAUDE = Path.home() / ".claude"
+PROJECTS = CLAUDE / "projects"
+HOME_PREFIX = "-" + str(Path.home()).strip("/").replace("/", "-")
+
+
+def project_label(folder: str) -> str:
+    if folder == HOME_PREFIX:
+        return "~"
+    if folder.startswith(HOME_PREFIX + "-"):
+        return folder[len(HOME_PREFIX) + 1:]
+    return folder
+
+
+def live_session_ids() -> set[str]:
+    ids = set()
+    for f in (CLAUDE / "sessions").glob("*.json"):
+        rec = json.loads(f.read_text())
+        if Path(f"/proc/{rec['pid']}").exists():
+            ids.add(rec["sessionId"])
+    return ids
+
+
+def prompt_text(rec: dict) -> str | None:
+    if rec.get("isMeta"):
+        return None
+    content = rec["message"]["content"]
+    if isinstance(content, str):
+        text = content
+    else:
+        parts = [p["text"] for p in content if p.get("type") == "text"]
+        if not parts:
+            return None
+        text = "\n".join(parts)
+    text = text.strip()
+    if not text or text.startswith("<"):
+        return None
+    return text
+
+
+def read_session(path: Path) -> dict:
+    custom = ai = cwd = first_ts = last_ts = None
+    prompts = []
+    with path.open() as fh:
+        for line in fh:
+            if '"custom-title"' in line:
+                custom = json.loads(line)["customTitle"]
+            elif '"ai-title"' in line:
+                ai = json.loads(line)["aiTitle"]
+            elif line.startswith('{"') and '"type":"user"' in line:
+                rec = json.loads(line)
+                cwd = cwd or rec.get("cwd")
+                first_ts = first_ts or rec.get("timestamp")
+                last_ts = rec.get("timestamp") or last_ts
+                text = prompt_text(rec)
+                if text:
+                    prompts.append(text)
+    mtime = datetime.fromtimestamp(path.stat().st_mtime)
+    return {
+        "title": custom or ai or (prompts[0].splitlines()[0] if prompts else "(no prompts)"),
+        "cwd": cwd or "?",
+        "started": local_time(first_ts) if first_ts else "?",
+        "mtime": mtime,
+        "prompts": prompts,
+        "size_mb": path.stat().st_size / 1e6,
+    }
+
+
+def local_time(iso: str) -> str:
+    return f"{datetime.fromisoformat(iso).astimezone():%Y-%m-%d %H:%M}"
+
+
+def safe_name(text: str, limit: int = 70) -> str:
+    text = " ".join(text.split()).replace("/", "-")
+    return text[:limit].rstrip()
+
+
+def summary(sid: str, info: dict) -> str:
+    lines = [
+        info["title"],
+        "",
+        f"folder       {info['cwd']}",
+        f"started      {info['started']}",
+        f"last active  {info['mtime']:%Y-%m-%d %H:%M}",
+        f"size         {info['size_mb']:.1f} MB",
+        f"prompts      {len(info['prompts'])}",
+        f"resume       cd {info['cwd']} && claude -r {sid}",
+        "",
+    ]
+    for i, p in enumerate(info["prompts"], 1):
+        lines += [f"--- prompt {i}", p, ""]
+    return "\n".join(lines)
+
+
+def build_view(view: Path, live: set[str]) -> dict[Path, Path]:
+    """Write one summary file per session. Returns summary file -> transcript."""
+    mapping = {}
+    for proj in sorted(PROJECTS.iterdir()):
+        if not proj.is_dir():
+            continue
+        sessions = sorted(proj.glob("*.jsonl"))
+        if not sessions:
+            continue
+        out_dir = view / safe_name(project_label(proj.name), 120)
+        out_dir.mkdir()
+        for transcript in sessions:
+            sid = transcript.stem
+            info = read_session(transcript)
+            # U+2215 looks like a slash; a real "/" can't go in a file name
+            tag = " LIVE" if sid in live else ""
+            base = f"{safe_name(info['title'])} {info['mtime']:%m\u2215%d}{tag}"
+            out = out_dir / f"{base}.txt"
+            n = 2
+            while out.exists():
+                out = out_dir / f"{base} ({n}).txt"
+                n += 1
+            out.write_text(summary(sid, info))
+            stamp = info["mtime"].timestamp()
+            os.utime(out, (stamp, stamp))
+            mapping[out] = transcript
+        newest = max(f.stat().st_mtime for f in out_dir.iterdir())
+        os.utime(out_dir, (newest, newest))
+    return mapping
+
+
+def date_sorted_config(dest: Path) -> Path:
+    """Copy of the user's yazi config with newest-first sorting added."""
+    shutil.copytree(Path.home() / ".config" / "yazi", dest, symlinks=True)
+    toml = dest / "yazi.toml"
+    text = toml.read_text()
+    if not text.startswith("[mgr]\n"):
+        raise RuntimeError(f"expected {toml} to start with [mgr]")
+    sort = '[mgr]\nsort_by = "mtime"\nsort_reverse = true\nsort_dir_first = true\n'
+    toml.write_text(sort + text[len("[mgr]\n"):])
+    return dest
+
+
+def purge(transcript: Path) -> None:
+    sid = transcript.stem
+    transcript.unlink()
+    for d in (transcript.with_suffix(""), CLAUDE / "file-history" / sid, CLAUDE / "session-env" / sid):
+        if d.exists():
+            shutil.rmtree(d)
+
+
+def set_title(transcript: Path, title: str) -> None:
+    rec = {"type": "custom-title", "customTitle": title, "sessionId": transcript.stem}
+    with transcript.open("a") as fh:
+        fh.write(json.dumps(rec, separators=(",", ":")) + "\n")
+
+
+def title_from_name(name: str) -> str:
+    """Undo the file naming: drop .txt, the date, LIVE and any (2) counter."""
+    stem = name.removesuffix(".txt")
+    return re.sub(r" \d\d\u2215\d\d( LIVE)?( \(\d+\))?$", "", stem).strip()
+
+
+def main() -> None:
+    if not shutil.which("yazi"):
+        sys.exit("yazi not found")
+    live = live_session_ids()
+    with tempfile.TemporaryDirectory(prefix="claude-sessions-") as tmp:
+        view = Path(tmp) / "sessions"
+        view.mkdir()
+        config = date_sorted_config(Path(tmp) / "yazi-config")
+        print("Reading sessions...", flush=True)
+        mapping = build_view(view, live)
+        # track by inode so a renamed or moved file isn't mistaken for a deleted one
+        by_inode = {f.stat().st_ino: (f, t) for f, t in mapping.items()}
+        env = {**os.environ, "YAZI_CONFIG_HOME": str(config)}
+        subprocess.run(["yazi", str(view)], check=True, env=env)
+        now = {f.stat().st_ino: f for f in view.rglob("*") if f.is_file()}
+
+    doomed, renames, skipped = [], [], []
+    for ino, (old, transcript) in by_inode.items():
+        label = f"{old.parent.name}/{old.name}"
+        if ino not in now:
+            change = ("purge", label, None)
+        else:
+            title = title_from_name(now[ino].name)
+            if not title or title == title_from_name(old.name):
+                continue
+            change = ("rename", label, title)
+        if transcript.stem in live:
+            skipped.append(label)
+        elif change[0] == "purge":
+            doomed.append((label, transcript))
+        else:
+            renames.append((label, change[2], transcript))
+
+    for label in skipped:
+        print(f"skipping live session: {label}")
+    if not doomed and not renames:
+        print("Nothing to change.")
+        return
+    for label, title, _ in sorted(renames):
+        print(f"rename  {label}  ->  {title}")
+    for label, _ in sorted(doomed):
+        print(f"purge   {label}")
+    if input("\nType y to apply: ").strip().lower() != "y":
+        print("Cancelled, nothing changed.")
+        return
+    for _, title, transcript in renames:
+        set_title(transcript, title)
+    for _, transcript in doomed:
+        purge(transcript)
+    print(f"Renamed {len(renames)}, purged {len(doomed)}.")
+
+
+if __name__ == "__main__":
+    main()
