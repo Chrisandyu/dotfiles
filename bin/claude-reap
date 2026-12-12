@@ -1,0 +1,14 @@
+#!/bin/bash
+# Kill remote-control session processes that used no CPU since the last run
+state=/run/user/$UID/claude-reap
+touch "$state"
+new=""
+for pid in $(pgrep -f -- '--print --sdk-url'); do
+  cpu=$(awk '{print $14+$15}' /proc/$pid/stat)
+  if grep -qx "$pid $cpu" "$state"; then
+    kill "$pid" && echo "killed idle session $pid"
+  else
+    new+="$pid $cpu"$'\n'
+  fi
+done
+printf '%s' "$new" > "$state"

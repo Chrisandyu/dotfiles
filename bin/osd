@@ -7,8 +7,10 @@ id_file="${XDG_RUNTIME_DIR:-/tmp}/osd.id"
 
 show() { # title percent
     local id
-    id=$(cat "$id_file" 2>/dev/null || echo 0)
-    notify-send -a osd -t 1500 -p -r "$id" -h "int:value:$2" "$1" > "$id_file"
+    exec 9> "$id_file.lock"
+    flock 9 # holding the key runs many copies at once, they'd read the id file while another empties it
+    id=$(cat "$id_file" 2>/dev/null || true)
+    notify-send -a osd -t 1500 -p -r "${id:-0}" -h "int:value:$2" "$1" > "$id_file"
 }
 
 volume() {

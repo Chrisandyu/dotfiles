@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# remote -o true|false : start/stop Claude Remote Control and its startup entry
+# remote               : show status
+set -euo pipefail
+unit=claude-remote.service
+
+if [[ $# -eq 0 ]]; then
+  systemctl --user status "$unit" --no-pager
+  exit 0
+fi
+
+[[ $# -eq 2 && $1 == -o ]] || { echo "usage: remote [-o true|false]" >&2; exit 1; }
+
+case $2 in
+  true)  systemctl --user enable --now "$unit"; echo "Remote Control on" ;;
+  false) systemctl --user disable --now "$unit"; echo "Remote Control off" ;;
+  *)     echo "usage: remote [-o true|false]" >&2; exit 1 ;;
+esac

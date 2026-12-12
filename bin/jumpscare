@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Jumpscare: fullscreen image over everything (waybar included) + scream at 140%, unclosable via mpv keys.
+set -euo pipefail
+
+ASSETS="$HOME/Dev/NOTHINGHERE"
+SOUND="$ASSETS/scream2.mp3"
+IMAGE="$ASSETS/scare.jpg"
+DELAY="${1:-0}"   # optional: seconds to wait before triggering
+
+[[ -f $SOUND && -f $IMAGE ]] || { echo "missing assets in $ASSETS" >&2; exit 1; }
+
+SINK='@DEFAULT_AUDIO_SINK@'
+read -r _ OLD_VOL MUTED < <(wpctl get-volume "$SINK" | awk '{print $1, $2, ($3 ? "1" : "0")}')
+
+restore() {
+    wpctl set-volume "$SINK" "$OLD_VOL"
+    [[ $MUTED == 1 ]] && wpctl set-mute "$SINK" 1
+    return 0
+}
+trap restore EXIT
+
+sleep "$DELAY"
+
+wpctl set-mute "$SINK" 0
+wpctl set-volume "$SINK" 1.0
+
+# One mpv for image + sound: mpv holds the audio until the first frame is on screen, so they start together.
+# atrim drops the scream's first 0.2 s. --no-config + --no-input-default-bindings: no q/Esc/double-click.
+# The image stays up until the audio ends, then mpv exits.
+mpv --no-config --no-input-default-bindings --no-terminal \
+    --fs --keepaspect=no --no-border --title=jumpscare \
+    --no-osc --no-osd-bar --osd-level=0 --cursor-autohide=always \
+    --image-display-duration=inf \
+    --audio-file="$SOUND" '--af=lavfi=[atrim=start=0.2,asetpts=PTS-STARTPTS]' \
+    --volume-max=140 --volume=140 \
+    "$IMAGE"

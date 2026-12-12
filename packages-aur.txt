@@ -1,0 +1,6 @@
+firefox-extension-keepassxc-browser
+hypr-kdeconnect-fix-git
+sddm-silent-theme
+vesktop-bin
+xdg-desktop-portal-termfilechooser-boydaihungst-git
+yay-bin

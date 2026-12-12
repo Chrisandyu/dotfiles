@@ -44,6 +44,8 @@ hl.config({
     },
     input = {
         kb_layout = "us",
+        repeat_delay = 300, -- ms before a held key repeats (volume, brightness, typing)
+        repeat_rate = 35, -- repeats a second
         sensitivity = 0.35,
         accel_profile = "flat",
         numlock_by_default = true,
@@ -252,5 +254,6 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("wl-clip-persist --clipboard regular")
     hl.exec_cmd("nm-applet --indicator") -- wifi password prompts
     hl.exec_cmd("blueman-applet") -- bluetooth pairing prompts
+    hl.exec_cmd("kdeconnectd") -- phone remote (KDE Connect)
     -- hyprsunset runs as its own user service (systemctl --user status hyprsunset)
 end)

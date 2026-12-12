@@ -22,7 +22,6 @@ fastfetch
 fd
 feh
 firefox
-firefox-extension-keepassxc-browser
 fzf
 geckodriver
 git
@@ -47,6 +46,7 @@ imagemagick
 inter-font
 jq
 kde-cli-tools
+kdeconnect
 keepassxc
 kitty
 krita
@@ -72,6 +72,7 @@ ntfs-3g
 nwg-displays
 nwg-look
 obs-studio
+openconnect
 os-prober
 pacman-contrib
 pamixer
@@ -102,11 +103,11 @@ rofi
 rsync
 satty
 sddm
-sddm-silent-theme
 slurp
 sshfs
 starship
 sudo
+tailscale
 termdown
 ttf-meslo-nerd
 udiskie
@@ -127,13 +128,10 @@ wlogout
 wofi
 xdg-desktop-portal-gtk
 xdg-desktop-portal-hyprland
-xdg-desktop-portal-termfilechooser-boydaihungst-git
 xdg-user-dirs
 xf86-video-intel
 xorg-server
 xorg-xinit
-yay-bin
-yay-bin-debug
 yazi
 zenity
 zoom

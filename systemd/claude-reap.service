@@ -1,0 +1,6 @@
+[Unit]
+Description=Kill idle Claude remote-control session processes
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/claude-reap
