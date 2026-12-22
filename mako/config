@@ -1,8 +1,8 @@
 # Basic Minimalist Config
 font=sans 10
-background-color=#072327F2
-text-color=#AAE7F0FF
-border-color=#AAE7F044
+background-color=#C4E5EEF2
+text-color=#3A445DFF
+border-color=#3A445D44
 border-size=2
 border-radius=16
 padding=10

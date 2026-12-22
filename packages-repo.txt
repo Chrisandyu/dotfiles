@@ -44,6 +44,8 @@ kitty
 krita
 kvantum
 kvantum-qt5
+lib32-mesa
+lib32-vulkan-radeon
 libnotify
 libpulse
 linux
@@ -97,6 +99,7 @@ slurp
 sof-firmware
 sshfs
 starship
+steam
 sudo
 tailscale
 termdown
@@ -111,6 +114,7 @@ uwsm
 vim
 vlc
 vlc-plugin-ffmpeg
+vulkan-radeon
 waybar
 wayland-utils
 webkit2gtk-4.1

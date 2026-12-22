@@ -262,6 +262,6 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("wl-clip-persist --clipboard regular")
     hl.exec_cmd("nm-applet --indicator") -- wifi password prompts
     hl.exec_cmd("blueman-applet") -- bluetooth pairing prompts
-    hl.exec_cmd("kdeconnectd") -- phone remote (KDE Connect)
+    -- kdeconnectd starts once at login from /etc/xdg/autostart, no restart if it crashes
     -- hyprsunset runs as its own user service (systemctl --user status hyprsunset)
 end)

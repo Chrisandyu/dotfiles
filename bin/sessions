@@ -62,7 +62,9 @@ def read_session(path: Path) -> dict:
                 ai = json.loads(line)["aiTitle"]
             elif line.startswith('{"') and '"type":"user"' in line:
                 rec = json.loads(line)
-                cwd = cwd or rec.get("cwd")
+                # claude -r only finds a chat from the folder it is stored under
+                if re.sub(r"[^A-Za-z0-9]", "-", rec.get("cwd", "")) == path.parent.name:
+                    cwd = rec["cwd"]
                 first_ts = first_ts or rec.get("timestamp")
                 last_ts = rec.get("timestamp") or last_ts
                 text = prompt_text(rec)
